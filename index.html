@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="sq">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Jeta Jem — Dhurata</title>
+  <style>
+    :root {
+      --bg1: #ffeef4;
+      --bg2: #ffd6e6;
+      --accent: #e64978;
+      --accent-dark: #c22e5d;
+      --card: #ffffff;
+      --text: #3a1826;
+      --muted: #8c556a;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100vh;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top, var(--bg1), var(--bg2));
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .app {
+      width: 100%;
+      max-width: 430px;
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(10px);
+      border: 2px solid #ffc2d6;
+      border-radius: 28px;
+      padding: 24px 20px 28px;
+      box-shadow: 0 20px 50px rgba(194, 46, 93, 0.16);
+      text-align: center;
+    }
+    .scene { display: none; animation: fadeIn 0.35s ease; }
+    .scene.active { display: block; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* PIN screen */
+    .pin-dots {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      margin: 12px 0 24px;
+    }
+    .pin-dot {
+      width: 54px;
+      height: 62px;
+      border-radius: 16px;
+      border: 2px solid #f5a6c0;
+      background: #fff7fa;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 26px;
+      font-weight: 700;
+      color: var(--accent-dark);
+    }
+    .keypad {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      max-width: 310px;
+      margin: 0 auto;
+    }
+    .key {
+      height: 66px;
+      border: none;
+      border-radius: 22px;
+      background: linear-gradient(145deg, #ff7aa2, #e64978);
+      color: #fff;
+      font-size: 24px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 8px 18px rgba(230, 73, 120, 0.25);
+      transition: transform 0.12s ease;
+    }
+    .key:active { transform: scale(0.94); }
+    .key.ghost {
+      background: #ffe3ec;
+      color: var(--accent-dark);
+      box-shadow: none;
+      font-size: 16px;
+    }
+    .error-msg {
+      min-height: 22px;
+      color: #b81d4a;
+      font-size: 14px;
+      margin-top: 14px;
+      font-weight: 600;
+    }
+
+    /* Menu screen */
+    .menu-title {
+      font-size: 22px;
+      font-weight: 700;
+      margin-bottom: 18px;
+      color: var(--accent-dark);
+    }
+    .choice-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+    .choice-btn {
+      border: 2px solid #ffb3cb;
+      background: #fff8fb;
+      border-radius: 22px;
+      padding: 26px 14px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      color: var(--text);
+      font-weight: 700;
+      font-size: 16px;
+      transition: transform 0.15s ease, background 0.15s ease;
+    }
+    .choice-btn:hover { background: #ffe8f0; transform: translateY(-2px); }
+    .choice-icon { font-size: 38px; }
+
+    /* Letter screen */
+    .letter-box {
+      background: #fff9fb;
+      border: 1.5px solid #ffd0df;
+      border-radius: 22px;
+      padding: 22px 18px;
+      text-align: left;
+      line-height: 1.65;
+      font-size: 15.5px;
+      white-space: pre-line;
+      max-height: 62vh;
+      overflow-y: auto;
+    }
+    .letter-heading {
+      font-size: 22px;
+      font-weight: 800;
+      color: var(--accent-dark);
+      margin-bottom: 12px;
+      text-transform: lowercase;
+    }
+
+    /* Scratch photos screen */
+    .photo-stage {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 3 / 4;
+      border-radius: 22px;
+      overflow: hidden;
+      border: 2px solid #ffb3cb;
+      background: #fce4ec;
+    }
+    .photo-stage img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      user-select: none;
+      -webkit-user-drag: none;
+    }
+    .photo-stage canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: pointer;
+    }
+    .photo-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin: 12px 0 14px;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+    .controls {
+      display: flex;
+      gap: 10px;
+      margin-top: 16px;
+    }
+    .btn {
+      flex: 1;
+      border: none;
+      border-radius: 16px;
+      padding: 13px 14px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-primary {
+      background: linear-gradient(145deg, #ff7aa2, #e64978);
+      color: #fff;
+    }
+    .btn-secondary {
+      background: #ffe3ec;
+      color: var(--accent-dark);
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- 1. PIN -->
+    <section id="scene-pin" class="scene active">
+      <div class="pin-dots" id="pin-dots">
+        <div class="pin-dot"></div>
+        <div class="pin-dot"></div>
+        <div class="pin-dot"></div>
+        <div class="pin-dot"></div>
+      </div>
+      <div class="keypad" id="keypad"></div>
+      <div class="error-msg" id="error-msg"></div>
+    </section>
+
+    <!-- 2. DY OPSIONET -->
+    <section id="scene-menu" class="scene">
+      <div class="menu-title">Zgjidh një opsion</div>
+      <div class="choice-grid">
+        <button class="choice-btn" onclick="showScene('scene-letter')">
+          <span class="choice-icon">✉️</span>
+          <span>Zarfi</span>
+        </button>
+        <button class="choice-btn" onclick="openPhotos()">
+          <span class="choice-icon">📸</span>
+          <span>Fotot</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- 3. ZARFI -->
+    <section id="scene-letter" class="scene">
+      <div class="letter-box">
+        <div class="letter-heading">jeta jem</div>Që nga dita kur të takova, jeta ime mori një kuptim edhe më të bukur. Ti je arsyeja e buzëqeshjes sime, qetësia në ditët e vështira dhe personi me të cilin dua t’i ndaj të gjitha momentet e jetës.
+
+Ndoshta nuk ta them çdo ditë sa shumë të dua, por dua ta dish se çdo ditë që kalon, jam edhe më e lumtur që të kam pranë. Nuk kam nevojë për një jetë perfekte, mjafton të të kem ty në çdo kapitull të saj.
+
+Të zgjedh ty, sot, nesër dhe në çdo ditë që vjen. ❤️
+      </div>
+      <div class="controls">
+        <button class="btn btn-secondary" onclick="showScene('scene-menu')">Kthehu</button>
+        <button class="btn btn-primary" onclick="openPhotos()">Shiko Fotot</button>
+      </div>
+    </section>
+
+    <!-- 4. FOTOT ME GËRVISHTJE -->
+    <section id="scene-photos" class="scene">
+      <div class="photo-meta">
+        <span id="photo-counter">Foto 1 / 4</span>
+        <span id="scratch-pct">Gërvisht: 0%</span>
+      </div>
+      <div class="photo-stage">
+        <img id="photo-img" src="IMG_6716.jpeg" alt="Foto" />
+        <canvas id="scratch-canvas"></canvas>
+      </div>
+      <div class="controls">
+        <button class="btn btn-secondary" onclick="showScene('scene-menu')">Menu</button>
+        <button class="btn btn-secondary" onclick="resetScratch()">Pastër</button>
+        <button class="btn btn-primary" id="next-photo-btn" onclick="nextPhoto()">Foto tjetër</button>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const CORRECT_PIN = "2111";
+    const PHOTOS = [
+      "IMG_6716.jpeg",
+      "IMG_6717.jpeg",
+      "IMG_6718.jpeg",
+      "IMG_6715.jpeg"
+    ];
+
+    let pin = "";
+    let photoIdx = 0;
+    let isDrawing = false;
+
+    const dots = [...document.querySelectorAll(".pin-dot")];
+    const keypad = document.getElementById("keypad");
+    const errorMsg = document.getElementById("error-msg");
+
+    const keys = ["1","2","3","4","5","6","7","8","9","C","0","⌫"];
+    keys.forEach(k => {
+      const btn = document.createElement("button");
+      btn.className = "key" + (isNaN(k) ? " ghost" : "");
+      btn.textContent = k;
+      btn.onclick = () => handleKey(k);
+      keypad.appendChild(btn);
+    });
+
+    function renderDots() {
+      dots.forEach((d, i) => d.textContent = pin[i] ? "•" : "");
+    }
+
+    function handleKey(k) {
+      errorMsg.textContent = "";
+      if (k === "C") {
+        pin = "";
+        renderDots();
+        return;
+      }
+      if (k === "⌫") {
+        pin = pin.slice(0, -1);
+        renderDots();
+        return;
+      }
+      if (pin.length >= 4) return;
+      pin += k;
+      renderDots();
+
+      if (pin.length === 4) {
+        if (pin === CORRECT_PIN) {
+          setTimeout(() => showScene("scene-menu"), 180);
+        } else {
+          errorMsg.textContent = "Kodi nuk është i saktë";
+          setTimeout(() => {
+            pin = "";
+            renderDots();
+          }, 450);
+        }
+      }
+    }
+
+    function showScene(id) {
+      document.querySelectorAll(".scene").forEach(s => s.classList.remove("active"));
+      document.getElementById(id).classList.add("active");
+    }
+
+    function openPhotos() {
+      photoIdx = 0;
+      showScene("scene-photos");
+      loadPhoto();
+    }
+
+    function loadPhoto() {
+      const img = document.getElementById("photo-img");
+      img.src = PHOTOS[photoIdx];
+      document.getElementById("photo-counter").textContent = `Foto ${photoIdx + 1} / ${PHOTOS.length}`;
+      document.getElementById("next-photo-btn").textContent =
+        photoIdx === PHOTOS.length - 1 ? "Mbaro" : "Foto tjetër";
+      img.onload = initCanvas;
+      if (img.complete) initCanvas();
+    }
+
+    function nextPhoto() {
+      if (photoIdx < PHOTOS.length - 1) {
+        photoIdx++;
+        loadPhoto();
+      } else {
+        showScene("scene-menu");
+      }
+    }
+
+    const canvas = document.getElementById("scratch-canvas");
+    const ctx = canvas.getContext("2d");
+
+    function initCanvas() {
+      const rect = canvas.getBoundingClientRect();
+      canvas.width = Math.max(1, Math.floor(rect.width));
+      canvas.height = Math.max(1, Math.floor(rect.height));
+      resetScratch();
+    }
+
+    function resetScratch() {
+      ctx.globalCompositeOperation = "source-over";
+      const grad = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
+      grad.addColorStop(0, "#ff9ebb");
+      grad.addColorStop(1, "#e64978");
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "bold 20px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("Gërvisht këtu ❤️", canvas.width / 2, canvas.height / 2);
+      document.getElementById("scratch-pct").textContent = "Gërvisht: 0%";
+    }
+
+    function getPos(e) {
+      const rect = canvas.getBoundingClientRect();
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+      return {
+        x: (clientX - rect.left) * (canvas.width / rect.width),
+        y: (clientY - rect.top) * (canvas.height / rect.height)
+      };
+    }
+
+    function scratchAt(e) {
+      if (!isDrawing) return;
+      e.preventDefault();
+      const { x, y } = getPos(e);
+      ctx.globalCompositeOperation = "destination-out";
+      ctx.beginPath();
+      ctx.arc(x, y, 28, 0, Math.PI * 2);
+      ctx.fill();
+      updatePercent();
+    }
+
+    function updatePercent() {
+      const data = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+      let cleared = 0;
+      let total = 0;
+      for (let i = 3; i < data.length; i += 32) {
+        total++;
+        if (data[i] < 128) cleared++;
+      }
+      const pct = Math.min(100, Math.round((cleared / Math.max(1, total)) * 100));
+      document.getElementById("scratch-pct").textContent = `Gërvisht: ${pct}%`;
+      if (pct > 65) {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        document.getElementById("scratch-pct").textContent = "Gërvisht: 100%";
+      }
+    }
+
+    canvas.addEventListener("pointerdown", e => { isDrawing = true; scratchAt(e); });
+    canvas.addEventListener("pointermove", scratchAt);
+    window.addEventListener("pointerup", () => { isDrawing = false; });
+    canvas.addEventListener("touchstart", e => { isDrawing = true; scratchAt(e); }, { passive: false });
+    canvas.addEventListener("touchmove", scratchAt, { passive: false });
+    window.addEventListener("touchend", () => { isDrawing = false; });
+  </script>
+</body>
+</html>
